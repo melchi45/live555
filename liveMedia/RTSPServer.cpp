@@ -668,6 +668,10 @@ Boolean RTSPServer::RTSPClientConnection
   fprintf(stderr, "Handled HTTP \"POST\" request (client input socket: %d)\n", fClientInputSocket);
 #endif
   
+  // If we were receiving RTP/RTCP-over-TCP on our input socket, then stop this now.
+  // (Future data received on this socket is assumed to be Base64-encoded RTSP commands.)
+  fOurRTSPServer.stopTCPStreamingOnSocket(fClientInputSocket);
+
   // Change the previous "RTSPClientSession" object's input socket to ours.  It will be used for subsequent requests:
   prevClientConnection->changeClientInputSocket(fClientInputSocket, fInputTLS,
 						extraData, extraDataSize);
