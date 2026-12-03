@@ -115,14 +115,17 @@ void MatroskaFileParser::continueParsing() {
   if (fOnEndFunc != NULL) (*fOnEndFunc)(fOnEndClientData);
 }
 
+#define INTERNAL_PARSER_RESET 2
+
 Boolean MatroskaFileParser::parse() {
   Boolean areDone = False;
 
   if (fInputSource->isCurrentlyAwaitingData()) return False;
       // Our input source is currently being read. Wait until that read completes
-  try {
-    skipRemainingHeaderBytes(True); // if any
-    do {
+  do {
+    try {
+      skipRemainingHeaderBytes(True); // if any
+
       if (fInputSource->isCurrentlyAwaitingData()) return False;
           // Our input source is currently being read. Wait until that read completes
 
@@ -182,15 +185,15 @@ Boolean MatroskaFileParser::parse() {
 	  break;
 	}
       }
-    } while (!areDone);
-
-    return True;
-  } catch (int /*e*/) {
+    } catch (int e) {
 #ifdef DEBUG
-    fprintf(stderr, "MatroskaFileParser::parse() EXCEPTION (This is normal behavior - *not* an error)\n");
+      fprintf(stderr, "MatroskaFileParser::parse() EXCEPTION(%d) (This is normal behavior - *not* an error)\n", e);
 #endif
-    return False;  // the parsing got interrupted
-  }
+      if (e != INTERNAL_PARSER_RESET) return False;  // we await more data
+    }
+  } while (!areDone);
+
+  return True;
 }
 
 Boolean MatroskaFileParser::parseStartOfFile() {
@@ -321,7 +324,7 @@ Boolean MatroskaFileParser::parseTrack() {
   MatroskaTrack* track = NULL;
   EBMLId id;
   EBMLDataSize size;
-  while (fCurOffsetInFile < fLimitOffsetInFile) {
+  while (fLimitOffsetInFile == 0 || fCurOffsetInFile < fLimitOffsetInFile) {
     while (!parseEBMLIdAndSize(id, size)) {}
 #ifdef DEBUG
     if (id == MATROSKA_ID_TRACK_ENTRY) fprintf(stderr, "\n"); // makes debugging output easier to read
@@ -869,7 +872,7 @@ Boolean MatroskaFileParser::parseCues() {
   double currentCueTime = 0.0;
   u_int64_t currentClusterOffsetInFile = 0;
 
-  while (fCurOffsetInFile < fLimitOffsetInFile) {
+  while (fLimitOffsetInFile == 0 || fCurOffsetInFile < fLimitOffsetInFile) {
     while (!parseEBMLIdAndSize(id, size)) {}
 #ifdef DEBUG_CUES
     if (id == MATROSKA_ID_CUE_POINT) fprintf(stderr, "\n"); // makes debugging output easier to read
@@ -1324,13 +1327,18 @@ Boolean MatroskaFileParser::parseEBMLNumber(EBMLNumber& num) {
   u_int8_t bitmask = 0x80;
   for (i = 0; i < EBML_NUMBER_MAX_LEN; ++i) {
     while (1) {
-      if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) return False; // We've hit our pre-set limit
+      if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) {
+	// We've hit our pre-set limit within the file, and can't continue parsing.
+	// Throw an exception to reset the parser:
+	fLimitOffsetInFile = 0;
+	throw INTERNAL_PARSER_RESET;
+      }
       num.data[i] = get1Byte();
       ++fCurOffsetInFile;
+      setParseState(); // ensures that we make forward progress if the parsing gets interrupted
 
       // If we're looking for an id, skip any leading bytes that don't contain a '1' in the first 4 bits:
       if (i == 0/*we're a leading byte*/ && !num.stripLeading1/*we're looking for an id*/ && (num.data[i]&0xF0) == 0) {
-	setParseState(); // ensures that we make forward progress if the parsing gets interrupted
 	continue;
       }
       break;
@@ -1358,7 +1366,12 @@ Boolean MatroskaFileParser::parseEBMLVal_unsigned64(EBMLDataSize const& size, u_
 
   result = 0; // initially
   for (unsigned i = (unsigned)sv; i > 0; --i) {
-    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) return False; // We've hit our pre-set limit
+    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) {
+      // We've hit our pre-set limit within the file, and can't continue parsing.
+      // Throw an exception to reset the parser:
+      fLimitOffsetInFile = 0;
+      throw INTERNAL_PARSER_RESET;
+    }
 
     u_int8_t c = get1Byte();
     ++fCurOffsetInFile;
@@ -1414,7 +1427,12 @@ Boolean MatroskaFileParser::parseEBMLVal_string(EBMLDataSize const& size, char*&
   char* p = result;
   u_int64_t i;
   for (i = 0; i < resultLength; ++i) {
-    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) break; // We've hit our pre-set limit
+    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) {
+      // We've hit our pre-set limit within the file, and can't continue parsing.
+      // Throw an exception to reset the parser:
+      fLimitOffsetInFile = 0;
+      throw INTERNAL_PARSER_RESET;
+    }
 
     u_int8_t c = get1Byte();
     ++fCurOffsetInFile;
@@ -1439,7 +1457,12 @@ Boolean MatroskaFileParser::parseEBMLVal_binary(EBMLDataSize const& size, u_int8
   u_int8_t* p = result;
   u_int64_t i;
   for (i = 0; i < resultLength; ++i) {
-    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) break; // We've hit our pre-set limit
+    if (fLimitOffsetInFile > 0 && fCurOffsetInFile > fLimitOffsetInFile) {
+      // We've hit our pre-set limit within the file, and can't continue parsing.
+      // Throw an exception to reset the parser:
+      fLimitOffsetInFile = 0;
+      throw INTERNAL_PARSER_RESET;
+    }
 
     u_int8_t c = get1Byte();
     ++fCurOffsetInFile;
