@@ -42,13 +42,20 @@ MP3AudioMatroskaFileServerMediaSubsession::~MP3AudioMatroskaFileServerMediaSubse
 }
 
 void MP3AudioMatroskaFileServerMediaSubsession
-::seekStreamSource(FramedSource* inputSource, double& seekNPT, double /*streamDuration*/, u_int64_t& /*numBytes*/) {
-  FramedSource* sourceMP3Stream;
-  ADUFromMP3Source* aduStream;
-  getBaseStreams(inputSource, sourceMP3Stream, aduStream);
+::seekStreamSource(FramedSource* /*inputSource*/, double& /*seekNPT*/, double /*streamDuration*/, u_int64_t& numBytes) {
+  // Do nothing.
+  // Note that we have to reimplement this as a noop, because the implementation in
+  // our base class ("MP3AudioFileServerMediaSubsession") assumes that our input source
+  // is a "MP3FileSource", rather than a "MatroskaDemuxedTrack".
+  numBytes = 0;
+}
 
-  if (aduStream != NULL) aduStream->resetInput(); // because we're about to seek within its source
-  ((MatroskaDemuxedTrack*)sourceMP3Stream)->seekToTime(seekNPT);
+void MP3AudioMatroskaFileServerMediaSubsession
+::setStreamSourceScale(FramedSource* /*inputSource*/, float /*scale*/) {
+  // Do nothing.
+  // Note that we have to reimplement this as a noop, because the implementation in
+  // our base class ("MP3AudioFileServerMediaSubsession") assumes that our input source
+  // is a "MP3FileSource", rather than a "MatroskaDemuxedTrack".
 }
 
 FramedSource* MP3AudioMatroskaFileServerMediaSubsession
