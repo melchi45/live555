@@ -124,6 +124,9 @@ AMRAudioRTPSource::createNew(UsageEnvironment& env,
   if (robustSortingOrder) {
     env << "AMRAudioRTPSource::createNew(): 'Robust sorting order' was specified, but we don't yet support this!\n";
     return NULL;
+  } else if (numChannels == 0) {
+    env << "AMRAudioRTPSource::createNew(): The \"number of channels\" parameter is zero!!\n";
+    return NULL;
   } else if (numChannels > MAX_NUM_CHANNELS) {
     env << "AMRAudioRTPSource::createNew(): The \"number of channels\" parameter ("
 	<< numChannels << ") is much too large!\n";

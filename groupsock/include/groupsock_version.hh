@@ -19,8 +19,8 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #ifndef _GROUPSOCK_VERSION_HH
 #define _GROUPSOCK_VERSION_HH
 
-#define GROUPSOCK_LIBRARY_VERSION_STRING	"2026.12.04"
-#define GROUPSOCK_LIBRARY_VERSION_INT		1796342400
+#define GROUPSOCK_LIBRARY_VERSION_STRING	"2026.12.08"
+#define GROUPSOCK_LIBRARY_VERSION_INT		1796688000
 
 extern char const* const groupsockLibraryVersionStr;
 extern int const groupsockLibraryVersionInt;
