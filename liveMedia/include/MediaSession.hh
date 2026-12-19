@@ -257,7 +257,7 @@ public:
   void getConnectionEndpointAddress(struct sockaddr_storage& addr) const;
       // Converts "fConnectionEndpointName" to an address (or 0 if unknown)
   void setDestinations(struct sockaddr_storage const& defaultDestAddress);
-      // Uses "fConnectionEndpointName" and "serverPortNum" to set
+      // Uses "fConnectionEndpointName","serverPortNumRTP", and "serverPortNumRTCP" to set
       // the destination address and port of the RTP and RTCP objects.
       // This is typically called by RTSP clients after doing "SETUP".
 
@@ -266,7 +266,7 @@ public:
 
   // Public fields that external callers can use to keep state.
   // (They are responsible for all storage management on these fields)
-  unsigned short serverPortNum; // in host byte order (used by RTSP)
+  unsigned short serverPortNumRTP, serverPortNumRTCP; // in host byte order (used by RTSP)
   unsigned char rtpChannelId, rtcpChannelId; // used by RTSP (for RTP/TCP)
   MediaSink* sink; // callers can use this to keep track of who's playing us
   void* miscPtr; // callers can use this for whatever they want

@@ -194,7 +194,7 @@ Boolean MediaSession::initializeWithSDP(char const* sdpDescription) {
       fSubsessionsTail = subsession;
     }
 
-    subsession->serverPortNum = subsession->fClientPortNum; // by default
+    subsession->serverPortNumRTP = subsession->fClientPortNum; // by default
 
     char const* mStart = sdpLine;
     subsession->fSavedSDPLines = strDup(mStart);
@@ -627,7 +627,7 @@ private:
 ////////// MediaSubsession //////////
 
 MediaSubsession::MediaSubsession(MediaSession& parent)
-  : serverPortNum(0), sink(NULL), miscPtr(NULL),
+  : serverPortNumRTP(0), serverPortNumRTCP(0), sink(NULL), miscPtr(NULL),
     fParent(parent), fNext(NULL),
     fConnectionEndpointName(NULL), fConnectionEndpointNameAddressFamily(AF_UNSPEC),
     fClientPortNum(0), fRTPPayloadFormat(0xFF),
@@ -980,12 +980,12 @@ void MediaSubsession::setDestinations(struct sockaddr_storage const& defaultDest
   int destTTL = ~0; // means: don't change
 
   if (fRTPSocket != NULL) {
-    Port destPort(serverPortNum);
+    Port destPort(serverPortNumRTP);
     fRTPSocket->changeDestinationParameters(destAddress, destPort, destTTL);
   }
   if (fRTCPSocket != NULL && !isSSM() && !fMultiplexRTCPWithRTP) {
     // Note: For SSM sessions, the dest address for RTCP was already set.
-    Port destPort(serverPortNum+1);
+    Port destPort(serverPortNumRTCP != 0 ? serverPortNumRTCP : serverPortNumRTP+1);
     fRTCPSocket->changeDestinationParameters(destAddress, destPort, destTTL);
   }
 }

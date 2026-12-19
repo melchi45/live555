@@ -288,7 +288,8 @@ private:
   void handleIncomingRequest();
   static Boolean checkForHeader(char const* line, char const* headerName, unsigned headerNameLength, char const*& headerParams);
   Boolean parseTransportParams(char const* paramsStr,
-			       char*& serverAddressStr, portNumBits& serverPortNum,
+			       char*& serverAddressStr,
+			       portNumBits& serverPortNumRTP, portNumBits& serverPortNumRTCP,
 			       unsigned char& rtpChannelId, unsigned char& rtcpChannelId);
   Boolean parseScaleParam(char const* paramStr, float& scale);
   Boolean parseSpeedParam(char const* paramStr, float& speed);

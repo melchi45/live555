@@ -1138,11 +1138,12 @@ Boolean RTSPClient::checkForHeader(char const* line, char const* headerName, uns
 }
 
 Boolean RTSPClient::parseTransportParams(char const* paramsStr,
-					 char*& serverAddressStr, portNumBits& serverPortNum,
+					 char*& serverAddressStr,
+					 portNumBits& serverPortNumRTP, portNumBits& serverPortNumRTCP,
 					 unsigned char& rtpChannelId, unsigned char& rtcpChannelId) {
   // Initialize the return parameters to 'not found' values:
   serverAddressStr = NULL;
-  serverPortNum = 0;
+  serverPortNumRTP = serverPortNumRTCP = 0;
   rtpChannelId = rtcpChannelId = 0xFF;
   if (paramsStr == NULL) return False;  
 
@@ -1154,14 +1155,15 @@ Boolean RTSPClient::parseTransportParams(char const* paramsStr,
   unsigned rtpCid, rtcpCid;
   Boolean isMulticast = True; // by default
   char* foundDestinationStr = NULL;
-  portNumBits multicastPortNumRTP, multicastPortNumRTCP;
+  portNumBits multicastPortNumRTP = 0, multicastPortNumRTCP = 0;
   Boolean foundMulticastPortNum = False;
 
   // Run through each of the parameters, looking for ones that we handle:
   char const* fields = paramsStr;
   char* field = strDupSize(fields);
   while (sscanf(fields, "%[^;]", field) == 1) {
-    if (sscanf(field, "server_port=%hu", &serverPortNum) == 1) {
+    if (sscanf(field, "server_port=%hu-%hu", &serverPortNumRTP, &serverPortNumRTCP) == 2 ||
+	sscanf(field, "server_port=%hu", &serverPortNumRTP) == 1) {
       foundServerPortNum = True;
     } else if (sscanf(field, "client_port=%hu", &clientPortNum) == 1) {
       foundClientPortNum = True;
@@ -1194,7 +1196,8 @@ Boolean RTSPClient::parseTransportParams(char const* paramsStr,
   if (isMulticast && foundDestinationStr != NULL && foundMulticastPortNum) {
     delete[] foundServerAddressStr;
     serverAddressStr = foundDestinationStr;
-    serverPortNum = multicastPortNumRTP;
+    serverPortNumRTP = multicastPortNumRTP;
+    serverPortNumRTCP = multicastPortNumRTCP;
     return True;
   }
   delete[] foundDestinationStr;
@@ -1206,7 +1209,7 @@ Boolean RTSPClient::parseTransportParams(char const* paramsStr,
   //     If we didn't also see a "server_port=" field, then the server port is assumed to be the same as the client port.
   if (foundChannelIds || foundServerPortNum || foundClientPortNum) {
     if (foundClientPortNum && !foundServerPortNum) {
-      serverPortNum = clientPortNum;
+      serverPortNumRTP = clientPortNum;
     }
     serverAddressStr = foundServerAddressStr;
     return True;
@@ -1274,15 +1277,18 @@ Boolean RTSPClient::handleSETUPResponse(MediaSubsession& subsession, char const*
 
     // Parse the "Transport:" header parameters:
     char* serverAddressStr;
-    portNumBits serverPortNum;
+    portNumBits serverPortNumRTP, serverPortNumRTCP;
     unsigned char rtpChannelId, rtcpChannelId;
-    if (!parseTransportParams(transportParamsStr, serverAddressStr, serverPortNum, rtpChannelId, rtcpChannelId)) {
+    if (!parseTransportParams(transportParamsStr, serverAddressStr,
+			      serverPortNumRTP, serverPortNumRTCP,
+			      rtpChannelId, rtcpChannelId)) {
       envir().setResultMsg("Missing or bad \"Transport:\" header");
       break;
     }
     delete[] subsession.connectionEndpointName();
     subsession.connectionEndpointName() = serverAddressStr;
-    subsession.serverPortNum = serverPortNum;
+    subsession.serverPortNumRTP = serverPortNumRTP;
+    subsession.serverPortNumRTCP = serverPortNumRTCP;
     subsession.rtpChannelId = rtpChannelId;
     subsession.rtcpChannelId = rtcpChannelId;
 

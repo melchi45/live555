@@ -104,11 +104,11 @@ void setupSubsession(MediaSubsession* subsession, Boolean /*streamUsingTCP*/, Bo
   // Parse the "Transport:" header parameters:
   // We do not send audio, but we need port for RTCP
   char* serverAddressStr;
-  portNumBits serverPortNum;
+  portNumBits serverPortNumRTP;
   unsigned char rtpChannelId, rtcpChannelId;
 
   rtpChannelId = rtcpChannelId = 0xff;
-  serverPortNum = 0;
+  serverPortNumRTP = 0;
   serverAddressStr = NULL;
 
   char* sdp = strDup(ourSIPClient->getInviteSdpReply());
@@ -125,7 +125,7 @@ void setupSubsession(MediaSubsession* subsession, Boolean /*streamUsingTCP*/, Bo
     char* toTagStr = strDupSize(lineStart);
 
     if (sscanf(lineStart, "m=audio %[^/\r\n]", toTagStr) == 1) {
-      sscanf(toTagStr, "%hu", &serverPortNum);
+      sscanf(toTagStr, "%hu", &serverPortNumRTP);
     } else if (sscanf(lineStart, "c=IN IP4 %[^/\r\n]", toTagStr) == 1) {
       serverAddressStr = strDup(toTagStr);
     }
@@ -138,7 +138,7 @@ void setupSubsession(MediaSubsession* subsession, Boolean /*streamUsingTCP*/, Bo
 
   delete[] subsession->connectionEndpointName();
   subsession->connectionEndpointName() = serverAddressStr;
-  subsession->serverPortNum = serverPortNum;
+  subsession->serverPortNumRTP = serverPortNumRTP;
   subsession->rtpChannelId = rtpChannelId;
   subsession->rtcpChannelId = rtcpChannelId;
 
