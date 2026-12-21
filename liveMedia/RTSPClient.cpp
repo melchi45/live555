@@ -1185,7 +1185,8 @@ Boolean RTSPClient::parseTransportParams(char const* paramsStr,
     }
 
     fields += strlen(field);
-    while (fields[0] == ';') ++fields; // skip over all leading ';' chars
+    while (fields[0] == ';' || fields[0] == ' ' || fields[0] == '\t') ++fields;
+      // skip over all leading ';' chars and whitespace
     if (fields[0] == '\0') break;
   }
   delete[] field;
