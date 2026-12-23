@@ -1092,15 +1092,15 @@ static Boolean parseAuthorizationHeader(char const* buf,
 
     // Copy values for parameters that we understand:
     if (strcmp(parameter, "username") == 0) {
-      username = strDup(value);
+      delete[] username; username = strDup(value);
     } else if (strcmp(parameter, "realm") == 0) {
-      realm = strDup(value);
+      delete[] realm; realm = strDup(value);
     } else if (strcmp(parameter, "nonce") == 0) {
-      nonce = strDup(value);
+      delete[] nonce; nonce = strDup(value);
     } else if (strcmp(parameter, "uri") == 0) {
-      uri = strDup(value);
+      delete[] uri; uri = strDup(value);
     } else if (strcmp(parameter, "response") == 0) {
-      response = strDup(value);
+      delete[] response; response = strDup(value);
     }
 
     // Check for a ',', indicating that more <parameter>="<value>" pairs follow:

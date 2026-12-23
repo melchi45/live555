@@ -19,8 +19,8 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #ifndef _USAGEENVIRONMENT_VERSION_HH
 #define _USAGEENVIRONMENT_VERSION_HH
 
-#define USAGEENVIRONMENT_LIBRARY_VERSION_STRING	"2026.12.21"
-#define USAGEENVIRONMENT_LIBRARY_VERSION_INT		1797811200
+#define USAGEENVIRONMENT_LIBRARY_VERSION_STRING	"2026.12.22"
+#define USAGEENVIRONMENT_LIBRARY_VERSION_INT		1797897600
 
 extern char const* const UsageEnvironmentLibraryVersionStr;
 extern int const UsageEnvironmentLibraryVersionInt;
