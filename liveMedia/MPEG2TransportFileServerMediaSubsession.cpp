@@ -73,7 +73,8 @@ MPEG2TransportFileServerMediaSubsession
 // The product of these two numbers must be enough to fit within a network packet
 
 void MPEG2TransportFileServerMediaSubsession
-::startStream(unsigned clientSessionId, void* streamToken, int tcpSocketNum,
+::startStream(unsigned clientSessionId, void* streamToken,
+	      int tcpSocketNum, TLSState* tlsState,
 	      TaskFunc* rtcpRRHandler, void* rtcpRRHandlerClientData,
 	      unsigned short& rtpSeqNum,
 	      unsigned& rtpTimestamp,
@@ -92,7 +93,8 @@ void MPEG2TransportFileServerMediaSubsession
   }
 
   // Call the original, default version of this routine:
-  OnDemandServerMediaSubsession::startStream(clientSessionId, streamToken, tcpSocketNum,
+  OnDemandServerMediaSubsession::startStream(clientSessionId, streamToken,
+					     tcpSocketNum, tlsState,
 					     rtcpRRHandler, rtcpRRHandlerClientData,
 					     rtpSeqNum, rtpTimestamp,
 					     serverRequestAlternativeByteHandler, serverRequestAlternativeByteHandlerClientData);

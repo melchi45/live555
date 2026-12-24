@@ -1423,8 +1423,11 @@ static Boolean parseTransportHeader(char const* buf,
   }
   delete[] field;
 
-  if (badFieldSeen) return False;
-  if (streamingMode == UNKNOWN) return False; // no 'streaming mode' was specified
+  if (badFieldSeen || streamingMode == UNKNOWN) {
+    delete[] streamingModeString; streamingModeString = NULL;
+    delete[] destinationAddressStr; destinationAddressStr = NULL;
+    return False;
+  }
 
   return True;
 }
@@ -2092,7 +2095,7 @@ void RTSPServer::RTSPClientSession
       }
       fStreamStates[i].subsession->startStream(fOurSessionId,
 					       fStreamStates[i].streamToken,
-					       fStreamStates[i].tcpSocketNum,
+					       fStreamStates[i].tcpSocketNum, &ourClientConnection->fTLS,
 					       (TaskFunc*)noteClientLiveness, this,
 					       rtpSeqNum, rtpTimestamp,
 					       RTSPServer::RTSPClientConnection::handleAlternativeRequestByte, ourClientConnection);

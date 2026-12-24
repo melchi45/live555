@@ -244,7 +244,8 @@ void OnDemandServerMediaSubsession
 }
 
 void OnDemandServerMediaSubsession
-::startStream(unsigned clientSessionId, void* streamToken, int tcpSocketNum,
+::startStream(unsigned clientSessionId, void* streamToken,
+	      int tcpSocketNum, TLSState* tlsState,
 	      TaskFunc* rtcpRRHandler, void* rtcpRRHandlerClientData,
 	      unsigned short& rtpSeqNum,
 	      unsigned& rtpTimestamp,
@@ -255,7 +256,7 @@ void OnDemandServerMediaSubsession
     Destinations* destinations
       = (Destinations*)(fDestinationsHashTable->Lookup((char const*)clientSessionId));
     if (destinations != NULL) {
-      destinations->tcpSocketNum = tcpSocketNum;
+      destinations->tcpSocketNum = tcpSocketNum; destinations->tlsState = tlsState;
       streamState->startPlaying(destinations, clientSessionId,
 				rtcpRRHandler, rtcpRRHandlerClientData,
 				serverRequestAlternativeByteHandler, serverRequestAlternativeByteHandlerClientData);

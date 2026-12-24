@@ -511,6 +511,7 @@ void RTCPInstance::incomingReportHandler1() {
 void RTCPInstance
 ::processIncomingReport(unsigned packetSize, struct sockaddr_storage const& fromAddressAndPort,
 			int tcpSocketNum, unsigned char tcpStreamChannelId) {
+  char* reason = NULL; // by default, unless/until a BYE packet with a 'reason' arrives
   do {
     if (fCrypto != NULL) { // The packet is assumed to be SRTCP.  Verify/decrypt it first:
       unsigned newPacketSize;
@@ -519,7 +520,6 @@ void RTCPInstance
     }
 
     Boolean callByeHandler = False;
-    char* reason = NULL; // by default, unless/until a BYE packet with a 'reason' arrives
     unsigned char* pkt = fInBuf;
 
 #ifdef DEBUG
@@ -658,7 +658,7 @@ void RTCPInstance
 #endif
 	      reasonLength = length-1;
 	    }
-	    reason = new char[reasonLength + 1];
+	    delete[] reason; reason = new char[reasonLength + 1];
 	    for (unsigned i = 0; i < reasonLength; ++i) {
 	      reason[i] = pkt[1+i];
 	    }
@@ -889,11 +889,14 @@ void RTCPInstance
       } else if (fByeWithReasonHandlerTask != NULL) { // call a BYE handler that includes a 'reason'
 	ByeWithReasonHandlerFunc* byeHandler = fByeWithReasonHandlerTask;
 	fByeWithReasonHandlerTask = NULL; // because we call the handler only once, by default
-	(*byeHandler)(fByeHandlerClientData, reason);
-	    // Note that the handler function is responsible for delete[]ing "reason"
+	char* handlerReason = reason; reason = NULL;
+	(*byeHandler)(fByeHandlerClientData, handlerReason);
+	    // Note that the handler function is responsible for delete[]ing "handlerReason"
       }
     }
   } while (0);
+
+  delete[] reason;
 }
 
 void RTCPInstance::onReceive(int typeOfPacket, int totPacketSize, u_int32_t ssrc) {

@@ -62,7 +62,8 @@ private: // redefined virtual functions
   // more than just the input source, we reimplement some functions that are
   // already implemented in "OnDemandServerMediaSubsession", rather than
   // reimplementing "seekStreamSource()" and "setStreamSourceScale()":
-  virtual void startStream(unsigned clientSessionId, void* streamToken, int tcpSocketNum,
+  virtual void startStream(unsigned clientSessionId, void* streamToken,
+			   int tcpSocketNum, TLSState* tlsState,
                            TaskFunc* rtcpRRHandler, void* rtcpRRHandlerClientData,
                            unsigned short& rtpSeqNum,
                            unsigned& rtpTimestamp,

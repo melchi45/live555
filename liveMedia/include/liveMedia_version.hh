@@ -19,8 +19,8 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #ifndef _LIVEMEDIA_VERSION_HH
 #define _LIVEMEDIA_VERSION_HH
 
-#define LIVEMEDIA_LIBRARY_VERSION_STRING	"2026.12.22"
-#define LIVEMEDIA_LIBRARY_VERSION_INT		1797897600
+#define LIVEMEDIA_LIBRARY_VERSION_STRING	"2026.12.24"
+#define LIVEMEDIA_LIBRARY_VERSION_INT		1798070400
 
 extern char const* const liveMediaLibraryVersionStr;
 extern int const liveMediaLibraryVersionInt;

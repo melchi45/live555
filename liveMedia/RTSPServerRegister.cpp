@@ -301,18 +301,18 @@ void RTSPServer::RTSPClientConnection::continueHandlingREGISTER(ParamsForREGISTE
 void RTSPServer::RTSPClientConnection::continueHandlingREGISTER1(ParamsForREGISTER* params) {
   --fScheduledDelayedTask;
 
-  // Reuse our socket if requested:
-  int socketNumToBackEndServer = params->fReuseConnection ? fClientOutputSocket : -1;
-
+  int socketNumToBackEndServer = -1; // by default, unless we reuse our own socket
   RTSPServer* ourServer = &fOurRTSPServer; // copy the pointer now, in case we "delete this" below
   
-  if (socketNumToBackEndServer >= 0) {
-    // Because our socket will no longer be used by the server to handle incoming requests, we can now delete this
-    // "RTSPClientConnection" object.  We do this now, in case the "implementCmd_REGISTER()" call below would also end up
-    // deleting this.
-    fClientInputSocket = fClientOutputSocket = -1; // so the socket doesn't get closed when we get deleted
-    delete this;
-  } else if (!fIsActive && fRecursionCount <= 0 && fScheduledDelayedTask <= 0) {
+  if (!fIsActive && fRecursionCount <= 0 && fScheduledDelayedTask <= 0) {
+    // No more activity is pending on this connection, so we can delete ourselves now.
+
+    // Reuse our socket if requested (for "REGISTER" commands only)::
+    if (params->fReuseConnection && strcmp(params->fCmd, "REGISTER") == 0) {
+      socketNumToBackEndServer = fClientOutputSocket;
+      fClientInputSocket = fClientOutputSocket = -1; // so the socket doesn't get closed when we get deleted
+    }
+
     delete this;
   }
   
@@ -432,7 +432,7 @@ void RTSPServerWithREGISTERProxying
 }
 
 UserAuthenticationDatabase* RTSPServerWithREGISTERProxying::getAuthenticationDatabaseForCommand(char const* cmdName) {
-  if (strcmp(cmdName, "REGISTER") == 0) return fAuthDBForREGISTER;
+  if (strcmp(cmdName, "REGISTER") == 0 || strcmp(cmdName, "DEREGISTER") == 0) return fAuthDBForREGISTER;
 
   return RTSPServer::getAuthenticationDatabaseForCommand(cmdName);
 }

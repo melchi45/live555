@@ -1096,7 +1096,7 @@ Boolean MediaSubsession::parseSDPAttribute_rtpmap(char const* sdpLine) {
       }
       delete[] fCodecName; fCodecName = strDup(codecName);
       fRTPTimestampFrequency = rtpTimestampFrequency;
-      fNumChannels = numChannels;
+      if (numChannels > 0) fNumChannels = numChannels;
     }
   }
   delete[] codecName;

@@ -140,7 +140,8 @@ public:
 				   Port& serverRTCPPort, // out
 				   void*& streamToken // out
 				   ) = 0;
-  virtual void startStream(unsigned clientSessionId, void* streamToken, int tcpSocketNum,
+  virtual void startStream(unsigned clientSessionId, void* streamToken,
+			   int tcpSocketNum, TLSState* tlsState,
 			   TaskFunc* rtcpRRHandler, void* rtcpRRHandlerClientData,
 			   unsigned short& rtpSeqNum,
 			   unsigned& rtpTimestamp,

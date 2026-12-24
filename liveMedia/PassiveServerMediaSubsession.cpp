@@ -186,7 +186,8 @@ void PassiveServerMediaSubsession
 }
 
 void PassiveServerMediaSubsession
-::startStream(unsigned clientSessionId, void* /*streamToken*/, int /*tcpSocketNum*/,
+::startStream(unsigned clientSessionId, void* /*streamToken*/,
+	      int /*tcpSocketNum*/, TLSState* /*tlsState*/,
 	      TaskFunc* rtcpRRHandler, void* rtcpRRHandlerClientData,
 	      unsigned short& rtpSeqNum,
 	      unsigned& rtpTimestamp,
