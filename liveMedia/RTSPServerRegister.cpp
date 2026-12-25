@@ -304,7 +304,7 @@ void RTSPServer::RTSPClientConnection::continueHandlingREGISTER1(ParamsForREGIST
   int socketNumToBackEndServer = -1; // by default, unless we reuse our own socket
   RTSPServer* ourServer = &fOurRTSPServer; // copy the pointer now, in case we "delete this" below
   
-  if (!fIsActive && fRecursionCount <= 0 && fScheduledDelayedTask <= 0) {
+  if (fRecursionCount <= 0 && fScheduledDelayedTask <= 0) {
     // No more activity is pending on this connection, so we can delete ourselves now.
 
     // Reuse our socket if requested (for "REGISTER" commands only)::
