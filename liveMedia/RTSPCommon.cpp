@@ -287,7 +287,7 @@ Boolean parseRangeHeader(char const* buf,
 			 Boolean& startTimeIsNow) {
   // First, find "Range:"
   while (1) {
-    if (*buf == '\0') return False; // not found
+    if (*buf == '\0' || *buf == '\r') return False; // not found
     if (_strncasecmp(buf, "Range: ", 7) == 0) break;
     ++buf;
   }
@@ -303,7 +303,7 @@ Boolean parseScaleHeader(char const* buf, float& scale) {
 
   // First, find "Scale:"
   while (1) {
-    if (*buf == '\0') return False; // not found
+    if (*buf == '\0' || *buf == '\r') return False; // not found
     if (_strncasecmp(buf, "Scale:", 6) == 0) break;
     ++buf;
   }
