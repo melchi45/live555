@@ -142,6 +142,8 @@ ADUFromMP3Source* ADUFromMP3Source::createNew(UsageEnvironment& env,
 
 void ADUFromMP3Source::resetInput() {
   fSegments->reset();
+  fAreEnqueueingMP3Frame = False;
+  fTotalDataSizeBeforePreviousRead = fFrameCounter = 0;
 }
 
 Boolean ADUFromMP3Source::setScaleFactor(int scale) {

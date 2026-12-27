@@ -281,13 +281,21 @@ Boolean parseRangeParam(char const* paramStr,
   return True;
 }
 
+static Boolean isEndOfCmd(char const* buf) {
+  // Check for the end of a RTSP command: \0 or \r\n\r\n , occurring here:
+  if (buf[0] == '\0') return True;
+  return buf[0] == '\r' && buf[1] == '\n' && buf[2] == '\r' && buf[3] == '\n';
+      // Note: Because of the semantics of &&, we don't run off the end of the buffer
+      // if buf[1] or buf[2] are '\0'.
+}
+
 Boolean parseRangeHeader(char const* buf,
 			 double& rangeStart, double& rangeEnd,
 			 char*& absStartTime, char*& absEndTime,
 			 Boolean& startTimeIsNow) {
   // First, find "Range:"
   while (1) {
-    if (*buf == '\0' || *buf == '\r') return False; // not found
+    if (isEndOfCmd(buf)) return False; // not found
     if (_strncasecmp(buf, "Range: ", 7) == 0) break;
     ++buf;
   }
@@ -303,7 +311,7 @@ Boolean parseScaleHeader(char const* buf, float& scale) {
 
   // First, find "Scale:"
   while (1) {
-    if (*buf == '\0' || *buf == '\r') return False; // not found
+    if (isEndOfCmd(buf)) return False; // not found
     if (_strncasecmp(buf, "Scale:", 6) == 0) break;
     ++buf;
   }
