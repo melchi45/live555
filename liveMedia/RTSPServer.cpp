@@ -1332,14 +1332,11 @@ typedef enum StreamingMode {
 } StreamingMode;
 
 static Boolean parseTransportHeader(char const* buf,
-				    StreamingMode& streamingMode,
-				    char*& streamingModeString,
-				    char*& destinationAddressStr,
-				    u_int8_t& destinationTTL,
-				    portNumBits& clientRTPPortNum, // if UDP
-				    portNumBits& clientRTCPPortNum, // if UDP
-				    u_int8_t& rtpChannelId, // if TCP
-				    u_int8_t& rtcpChannelId // if TCP
+				    StreamingMode& streamingMode, char*& streamingModeString,
+				    char*& destinationAddressStr, u_int8_t& destinationTTL,
+				    portNumBits& clientRTPPortNum, portNumBits& clientRTCPPortNum, // if UDP
+				    u_int8_t& rtpChannelId, u_int8_t& rtcpChannelId, // if TCP
+				    Boolean& multicastWasRequested
 				    ) {
   // Initialize the result parameters to default values:
   streamingMode = UNKNOWN;
@@ -1349,6 +1346,7 @@ static Boolean parseTransportHeader(char const* buf,
   clientRTPPortNum = 0;
   clientRTCPPortNum = 1;
   rtpChannelId = rtcpChannelId = 0xFF;
+  multicastWasRequested = True;
   
   unsigned p1, p2, ttl, rtpCid, rtcpCid;
   
@@ -1366,6 +1364,7 @@ static Boolean parseTransportHeader(char const* buf,
 
   Boolean badFieldSeen = True; // until we learn otherwise
   Boolean ttlSeen = False; Boolean clientPortSeen = False; Boolean interleavedSeen = False;
+  Boolean unicastOrMulticastFieldSeen = False;
   char* field = strDupSize(fields);
   while (sscanf(fields, "%[^;\r\n]", field) == 1) {
     badFieldSeen = True; // until we learn otherwise
@@ -1414,6 +1413,12 @@ static Boolean parseTransportHeader(char const* buf,
 
       rtpChannelId = (u_int8_t)rtpCid;
       rtcpChannelId = (u_int8_t)rtcpCid;
+    } else if (_strncasecmp(field, "unicast", 7) == 0) {
+      if (unicastOrMulticastFieldSeen) break; unicastOrMulticastFieldSeen = True;
+      multicastWasRequested = False;
+    } else if (_strncasecmp(field, "multicast", 9) == 0) {
+      if (unicastOrMulticastFieldSeen) break; unicastOrMulticastFieldSeen = True;
+      multicastWasRequested = True;
     }
     badFieldSeen = False;
     
@@ -1557,6 +1562,8 @@ void RTSPServer::RTSPClientSession
 void RTSPServer::RTSPClientSession
 ::handleCmd_SETUP_afterLookup2(RTSPClientConnection* ourClientConnection,
 			       ServerMediaSession* sms) {
+  char* streamingModeString = NULL; // set when RAW_UDP streaming is specified
+
   do {
     if (sms == NULL) {
       if (fOurServerMediaSession == NULL) {
@@ -1633,15 +1640,17 @@ void RTSPServer::RTSPClientSession
     
     // Look for a "Transport:" header in the request string, to extract client parameters:
     StreamingMode streamingMode;
-    char* streamingModeString = NULL; // set when RAW_UDP streaming is specified
     char* clientsDestinationAddressStr;
     u_int8_t clientsDestinationTTL;
     portNumBits clientRTPPortNum, clientRTCPPortNum;
     unsigned char rtpChannelId, rtcpChannelId;
-    if (!parseTransportHeader(fFullRequestStr, streamingMode, streamingModeString,
+    Boolean multicastWasRequested;
+    if (!parseTransportHeader(fFullRequestStr,
+			      streamingMode, streamingModeString,
 			      clientsDestinationAddressStr, clientsDestinationTTL,
 			      clientRTPPortNum, clientRTCPPortNum,
-			      rtpChannelId, rtcpChannelId)) {
+			      rtpChannelId, rtcpChannelId,
+			      multicastWasRequested)) {
       ourClientConnection->handleCmd_unsupportedTransport();
       break;
     }
@@ -1731,6 +1740,11 @@ void RTSPServer::RTSPClientSession
       timeoutParameterString[0] = '\0';
     }
     if (fIsMulticast) {
+      if (!multicastWasRequested) {
+	ourClientConnection->handleCmd_unsupportedTransport();
+	break;
+      }
+
       switch (streamingMode) {
           case UNKNOWN: { // shouldn't happen
 	    ourClientConnection->handleCmd_unsupportedTransport();
@@ -1769,7 +1783,12 @@ void RTSPServer::RTSPClientSession
 	    break;
 	  }
       }
-    } else {
+    } else { // the stream is unicast
+      if (multicastWasRequested) {
+	ourClientConnection->handleCmd_unsupportedTransport();
+	break;
+      }
+
       switch (streamingMode) {
           case UNKNOWN: { // shouldn't happen
 	    ourClientConnection->handleCmd_unsupportedTransport();
@@ -1821,8 +1840,9 @@ void RTSPServer::RTSPClientSession
 	  }
       }
     }
-    delete[] streamingModeString;
   } while (0);
+
+  delete[] streamingModeString;
 }
 
 void RTSPServer::RTSPClientSession
