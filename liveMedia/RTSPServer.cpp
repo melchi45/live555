@@ -735,8 +735,10 @@ void RTSPServer::RTSPClientConnection::handleRequestBytes(int newBytesRead) {
   do {
     RTSPServer::RTSPClientSession* clientSession = NULL;
 
-    if (newBytesRead < 0 || (unsigned)newBytesRead >= fRequestBufferBytesLeft) {
-      // Either the client socket has died, or the request was too big for us.
+    unsigned const maxRecursionDepth = 4;
+    if (newBytesRead < 0 || (unsigned)newBytesRead >= fRequestBufferBytesLeft || fRecursionCount > maxRecursionDepth) {
+      // Either the client socket has died, the request was too big for us, or we were being
+      // called too much recursively (e.g., multiple pipelined "DESCRIBE"s with RTP-over-TCP).
       // Terminate this connection:
 #ifdef DEBUG
       fprintf(stderr, "RTSPClientConnection[%p]::handleRequestBytes() read %d new bytes (of %d); terminating connection!\n", this, newBytesRead, fRequestBufferBytesLeft);
@@ -1305,7 +1307,7 @@ void RTSPServer::RTSPClientSession::deleteStreamByTrack(unsigned trackNum) {
   // Optimization: If all subsessions have now been deleted, then we can delete ourself now:
   Boolean noSubsessionsRemain = True;
   for (unsigned i = 0; i < fNumStreamStates; ++i) {
-    if (fStreamStates[i].subsession != NULL) {
+    if (fStreamStates[i].subsession != NULL && fStreamStates[i].streamToken != NULL) {
       noSubsessionsRemain = False;
       break;
     }
@@ -1873,6 +1875,19 @@ void RTSPServer::RTSPClientSession
       ourClientConnection->handleCmd_notFound();
       return;
     }
+
+    // Check that the subsession hasn't already been torn down:
+    Boolean subsessionIsActive = False;
+    for (unsigned i = 0; i < fNumStreamStates; ++i) {
+      if (fStreamStates[i].subsession == subsession && fStreamStates[i].streamToken != NULL) {
+        subsessionIsActive = True;
+        break;
+      }
+    }
+    if (!subsessionIsActive) {
+      setRTSPResponse(ourClientConnection, "455 Method Not Valid in This State");
+      return;
+    }
   } else if (strcmp(fOurServerMediaSession->streamName(), urlSuffix) == 0 ||
 	     (urlSuffix[0] == '\0' && strcmp(fOurServerMediaSession->streamName(), urlPreSuffix) == 0)) {
     // Aggregated operation
@@ -1931,7 +1946,7 @@ void RTSPServer::RTSPClientSession
   // (Without this optimization, however, this object would still get reclaimed later, as a result of a 'liveness' timeout.)
   Boolean noSubsessionsRemain = True;
   for (i = 0; i < fNumStreamStates; ++i) {
-    if (fStreamStates[i].subsession != NULL) {
+    if (fStreamStates[i].subsession != NULL && fStreamStates[i].streamToken != NULL) {
       noSubsessionsRemain = False;
       break;
     }
